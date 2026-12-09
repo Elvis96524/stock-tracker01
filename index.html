@@ -1044,6 +1044,18 @@
   .dept-head span { font-weight: 500; font-size: 12px; color: var(--muted); }
 
   /* ===== Packing List 紧凑表格（仿纸质单：No / Description / UOM / Qty / Given / Expiry）===== */
+  .pl-item-row.saving { opacity: .55; pointer-events: none; }
+  #boxModal { z-index: 300; }
+  .box-sec { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; margin: 10px 0; }
+  .box-sec-h { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .box-items { max-height: 34vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .box-item { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .box-item .bi-qty { width: 84px; padding: 5px 8px; }
+  .box-card { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .box-card.loaded { background: var(--in-bg); }
+  .bc-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bc-lines { font-size: 13px; margin: 4px 0 6px; }
+  .bc-btns { display: flex; gap: 6px; flex-wrap: wrap; }
   .plt-head, .pl-item-row.plt-row { display: grid; grid-template-columns: 34px minmax(150px,2fr) 54px 58px minmax(240px,3.4fr) 100px 84px; column-gap: 8px; align-items: center; }
   .plt-head { position: sticky; top: 0; z-index: 4; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-sm) 0 0; padding: 6px 8px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
   .plt-wrap { border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -1651,6 +1663,29 @@
       <div><button class="danger-btn" id="bkRestoreBtn" disabled data-i18n="bkRestoreBtn">⚠ 用这份备份覆盖现在的数据</button></div>
       <div class="modal-error" id="bkRestoreError"></div>
       <div class="modal-btn-row"><button class="btn-secondary" id="bkClose" data-i18n="closeBtn">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 装箱 -->
+  <div class="modal-overlay" id="boxModal">
+    <div class="modal-card" style="max-width:720px;">
+      <h2 data-i18n="boxTitle">装箱 / 箱子标签</h2>
+      <div class="sub" id="boxSub"></div>
+      <div class="box-sec">
+        <div class="box-sec-h" data-i18n="boxNewTitle">＋ 新建一个箱子（从已备好的货里选）</div>
+        <div class="plt-tools"><input type="search" id="boxItemSearch" autocomplete="off" data-i18n-ph="boxSearchPh"><button class="admin-btn" id="boxFillAll" data-i18n="boxFillAll">全部剩余</button></div>
+        <div id="boxItemRows" class="box-items"></div>
+        <div class="field" style="margin-top:8px;"><input type="text" id="boxNote" autocomplete="off" data-i18n-ph="boxNotePh"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:13px;"><input type="checkbox" id="boxPrintAfter" checked style="width:auto;margin:0;"><span data-i18n="boxPrintAfter">创建后马上打印标签</span></div>
+        <div class="modal-btn-row" style="margin:0;"><button class="btn-primary" id="boxCreate" data-i18n="boxCreate">创建箱子</button></div>
+      </div>
+      <div class="box-sec">
+        <div class="box-sec-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span data-i18n="boxListTitle">已有的箱子</span><span><button class="admin-btn" id="boxScanBtn" data-i18n="boxScanBtn">📷 扫码上货</button> <button class="admin-btn" id="boxPrintAll" data-i18n="boxPrintAll">🖨 全部标签</button></span></div>
+        <input type="text" id="boxManual" autocomplete="off" data-i18n-ph="boxManualPh" style="width:100%;box-sizing:border-box;margin:6px 0;">
+        <div id="boxList"></div>
+      </div>
+      <div class="modal-error" id="boxErr"></div>
+      <div class="modal-btn-row"><button class="btn-secondary" id="boxClose" data-i18n="scanDone">完成</button></div>
     </div>
   </div>
 
@@ -2322,6 +2357,9 @@
       <button class="lock-alt-link muted" id="backToPackingListBtn" style="text-align:left; margin-bottom:10px;" data-i18n="backToListBtn">← Back</button>
       <div id="packingDetailHeader"></div>
       <div class="export-btn-row">
+        <button class="admin-btn" id="plPickPrintBtn" data-perm="packing" data-i18n="plPickPrintBtn">🖨 打印拣货单</button>
+        <button class="admin-btn" id="plBoxBtn" data-perm="packing">📦 装箱 / Boxes</button>
+        <button class="admin-btn" id="plScanLoadBtn" data-perm="packing" data-i18n="boxScanBtn">📷 扫码上货</button>
         <button class="admin-btn" id="exportDoPdfBtn" data-i18n="exportDoPdfBtn">📄 Export DO (PDF)</button>
         <button class="admin-btn" id="exportDoExcelBtn" data-i18n="exportDoExcelBtn">📊 Export DO (Excel)</button>
       </div>
@@ -3172,6 +3210,16 @@
       plStatReadyNoDo: '📦 已备好·未发货',
       plStatShipped: '🚚 已发货',
       plStatEmpty: '没有符合这个条件的物品。',
+      boxBtn: '📦 装箱 / Boxes', boxScanBtn: '📷 扫码上货', boxTitle: '装箱 / 箱子标签', boxStats: '已装箱 {packed}/{total} 项 · 已上货 {lb}/{nb} 箱',
+      boxNewTitle: '＋ 新建一个箱子（从已备好的货里选）', boxSearchPh: '🔍 搜索品名 / 编号', boxFillAll: '全部剩余', boxNotePh: '箱子备注（可不填，会印在标签上）', boxPrintAfter: '创建后马上打印标签',
+      boxCreate: '创建箱子', boxListTitle: '已有的箱子', boxPrintAll: '🖨 全部标签', boxManualPh: '扫码枪 / 手输箱码，按 Enter 标记已上货', boxRemain: '可装', boxNone: '还没有箱子。',
+      boxNothingToPack: '没有可装箱的物品：先把货备好（物品行勾选完成）。', boxAllPacked: '所有已备好的货都已装箱。', boxOver: '{item}：超过剩余可装数量', boxEmptyErr: '请至少填一项装箱数量。',
+      boxLoaded: '已上货', boxNotLoaded: '未上货', boxPrint: '打印标签', boxDelete: '删除', boxDeleteConfirm: '删除 BOX {no}？里面的货会回到“可装箱”。', boxDeleteLoaded: '已上货的箱子不能删除，请先撤销上货。',
+      boxMarkLoaded: '标记已上货', boxUnmark: '撤销上货', boxMore: '另有 {n} 项…', boxNotBox: '不是箱子二维码：{code}', boxScanMiss: '找不到这个箱子：{code}',
+      boxScanAlready: '{pl} · BOX {no} 之前已上货（{by} {time}）', boxScanOk: '✓ {pl} · BOX {no} 已上货（{n} 项）', boxScanHint: '对准箱子标签上的二维码，每扫一个，整箱标记为已上货。可连续扫。',
+      boxUndoBlocked: '这个物品已装进箱子，请先把含有它的箱子删除，再撤销。',
+      actBoxCreate: '装箱：{pl} BOX {no}（{n} 项）', actBoxDelete: '删除箱子：{pl} BOX {no}', actBoxLoad: '箱子已上货：{pl} BOX {no}', actBoxUnload: '撤销上货：{pl} BOX {no}',
+      plPickPrintBtn: '🖨 打印拣货单（给仓库拿货）', plPickPrintNone: '还没有可打印的物品：请先在物品行里选好库存货物并填数量（已备好的行不会打印）。', plPickPrintTitle: '拣货单 PICKING LIST', plPickCol: '从库存拿（货物）', plPickLoc: '库位 / 批次 / 有效期', plPickActual: '实拿', plPickSkipped: '另有 {n} 项还没选库存货物，未列入此单。', plPickBy: '打印：{who}　{time}', plPickPickedBy: '拿货人签名', plPickCheckedBy: '核对人签名',
       plSearchPh: '🔍 搜索品名 / 编号 / 批次 / 库存货物', plColNo: '#', plColDesc: '品名', plColUom: '单位', plColQty: '数量', plColGiven: '实发（库存货物 + 数量）', plColExp: '有效期', plShowing: '显示 {n} / {m} 项', plAddToggle: '＋ 添加物品 / 导入 Excel', plMoreTip: '点击展开：改部门 / 更多',
       plListStatAll: '全部状态',
       plListStatUnprep: '有未备好的货',
@@ -4143,6 +4191,16 @@
       plStatReadyNoDo: '📦 Picked · not delivered',
       plStatShipped: '🚚 Delivered',
       plStatEmpty: 'No items match this filter.',
+      boxBtn: '📦 Boxes', boxScanBtn: '📷 Scan to load', boxTitle: 'Boxes / box labels', boxStats: 'Packed {packed}/{total} items · Loaded {lb}/{nb} boxes',
+      boxNewTitle: '+ New box (choose from items already picked)', boxSearchPh: '🔍 Search item / code', boxFillAll: 'Fill remaining', boxNotePh: 'Box note (optional, printed on the label)', boxPrintAfter: 'Print label after creating',
+      boxCreate: 'Create box', boxListTitle: 'Boxes', boxPrintAll: '🖨 All labels', boxManualPh: 'Scanner gun / type box code, press Enter to mark loaded', boxRemain: 'Left', boxNone: 'No boxes yet.',
+      boxNothingToPack: 'Nothing to pack: pick the goods first (tick the item rows).', boxAllPacked: 'Everything picked is already in boxes.', boxOver: '{item}: more than the quantity left to pack', boxEmptyErr: 'Enter a quantity for at least one item.',
+      boxLoaded: 'Loaded', boxNotLoaded: 'Not loaded', boxPrint: 'Print label', boxDelete: 'Delete', boxDeleteConfirm: 'Delete BOX {no}? Its goods go back to "can be packed".', boxDeleteLoaded: 'A loaded box cannot be deleted. Undo loading first.',
+      boxMarkLoaded: 'Mark loaded', boxUnmark: 'Undo loading', boxMore: '+{n} more…', boxNotBox: 'Not a box QR code: {code}', boxScanMiss: 'Box not found: {code}',
+      boxScanAlready: '{pl} · BOX {no} was already loaded ({by} {time})', boxScanOk: '✓ {pl} · BOX {no} loaded ({n} items)', boxScanHint: 'Point at the QR code on the box label. Each scan marks the whole box as loaded. Keep scanning.',
+      boxUndoBlocked: 'This item is already packed in a box. Delete the box that contains it first, then undo.',
+      actBoxCreate: 'Packed: {pl} BOX {no} ({n} items)', actBoxDelete: 'Deleted box: {pl} BOX {no}', actBoxLoad: 'Box loaded: {pl} BOX {no}', actBoxUnload: 'Undid loading: {pl} BOX {no}',
+      plPickPrintBtn: '🖨 Print picking list (for warehouse)', plPickPrintNone: 'Nothing to print yet: pick a stock item and enter a quantity on the item rows first (rows already done are not printed).', plPickPrintTitle: 'PICKING LIST', plPickCol: 'Take from stock', plPickLoc: 'Location / Batch / Expiry', plPickActual: 'Picked', plPickSkipped: '{n} more item(s) have no stock item selected yet and are not on this sheet.', plPickBy: 'Printed: {who}  {time}', plPickPickedBy: 'Picked by', plPickCheckedBy: 'Checked by',
       plSearchPh: '🔍 Search item / code / batch / stock item', plColNo: '#', plColDesc: 'Description', plColUom: 'UOM', plColQty: 'Qty', plColGiven: 'Given (stock item + qty)', plColExp: 'Expiry', plShowing: 'Showing {n} / {m}', plAddToggle: '＋ Add items / import Excel', plMoreTip: 'Tap to expand: change dept / more',
       plListStatAll: 'All statuses',
       plListStatUnprep: 'Has items not picked',
@@ -5114,6 +5172,16 @@
       plStatReadyNoDo: '📦 Sudah disediakan · belum dihantar',
       plStatShipped: '🚚 Dihantar',
       plStatEmpty: 'Tiada barang yang sepadan.',
+      boxBtn: '📦 Kotak', boxScanBtn: '📷 Imbas untuk muat', boxTitle: 'Kotak / label kotak', boxStats: 'Dibungkus {packed}/{total} item · Dimuat {lb}/{nb} kotak',
+      boxNewTitle: '+ Kotak baru (pilih daripada barang yang sudah diambil)', boxSearchPh: '🔍 Cari barang / kod', boxFillAll: 'Isi baki', boxNotePh: 'Nota kotak (pilihan, dicetak pada label)', boxPrintAfter: 'Cetak label selepas cipta',
+      boxCreate: 'Cipta kotak', boxListTitle: 'Kotak', boxPrintAll: '🖨 Semua label', boxManualPh: 'Pistol imbas / taip kod kotak, tekan Enter untuk tanda dimuat', boxRemain: 'Baki', boxNone: 'Belum ada kotak.',
+      boxNothingToPack: 'Tiada barang untuk dibungkus: ambil barang dahulu (tanda baris barang).', boxAllPacked: 'Semua barang yang diambil sudah dalam kotak.', boxOver: '{item}: melebihi kuantiti baki', boxEmptyErr: 'Isi kuantiti sekurang-kurangnya satu barang.',
+      boxLoaded: 'Dimuat', boxNotLoaded: 'Belum dimuat', boxPrint: 'Cetak label', boxDelete: 'Padam', boxDeleteConfirm: 'Padam BOX {no}? Barang akan kembali ke "boleh dibungkus".', boxDeleteLoaded: 'Kotak yang sudah dimuat tidak boleh dipadam. Batalkan muatan dahulu.',
+      boxMarkLoaded: 'Tanda dimuat', boxUnmark: 'Batal muatan', boxMore: '+{n} lagi…', boxNotBox: 'Bukan kod QR kotak: {code}', boxScanMiss: 'Kotak tidak dijumpai: {code}',
+      boxScanAlready: '{pl} · BOX {no} sudah dimuat ({by} {time})', boxScanOk: '✓ {pl} · BOX {no} dimuat ({n} item)', boxScanHint: 'Halakan pada kod QR di label kotak. Setiap imbasan menanda seluruh kotak sebagai dimuat. Boleh imbas berterusan.',
+      boxUndoBlocked: 'Barang ini sudah dalam kotak. Padam kotak yang mengandunginya dahulu, kemudian batalkan.',
+      actBoxCreate: 'Dibungkus: {pl} BOX {no} ({n} item)', actBoxDelete: 'Kotak dipadam: {pl} BOX {no}', actBoxLoad: 'Kotak dimuat: {pl} BOX {no}', actBoxUnload: 'Batal muatan: {pl} BOX {no}',
+      plPickPrintBtn: '🖨 Cetak senarai ambil (untuk gudang)', plPickPrintNone: 'Belum ada barang untuk dicetak: pilih stok dan isi kuantiti pada baris barang dahulu (baris yang sudah siap tidak dicetak).', plPickPrintTitle: 'SENARAI AMBIL / PICKING LIST', plPickCol: 'Ambil dari stok', plPickLoc: 'Lokasi / Batch / Tamat', plPickActual: 'Diambil', plPickSkipped: '{n} barang lagi belum pilih stok dan tidak disenaraikan.', plPickBy: 'Cetak: {who}  {time}', plPickPickedBy: 'Diambil oleh', plPickCheckedBy: 'Disemak oleh',
       plSearchPh: '🔍 Cari barang / kod / batch / stok', plColNo: '#', plColDesc: 'Perihal', plColUom: 'UOM', plColQty: 'Kuantiti', plColGiven: 'Diberi (stok + kuantiti)', plColExp: 'Tamat', plShowing: 'Papar {n} / {m}', plAddToggle: '＋ Tambah barang / import Excel', plMoreTip: 'Ketik untuk buka: tukar jabatan / lagi',
       plListStatAll: 'Semua status',
       plListStatUnprep: 'Ada barang belum disediakan',
@@ -7717,7 +7785,7 @@
   function plReservedNo(pl) {
     if (!pl) return '';
     const it = (pl.items || []).find(i => i.doNoRes && !i.doId);
-    return it ? it.doNoRes : (pl.doNo || '');
+    return it ? it.doNoRes : ((pl.resNos && pl.resNos[0]) || pl.doNo || '');
   }
   function packingListProgress(pl) {
     const total = pl.items.length;
@@ -8409,6 +8477,33 @@
     const all = vis.every(c => c.chk.checked);
     vis.forEach(c => { c.chk.checked = !all; c.chk.dispatchEvent(new Event('change')); });
   });
+  // 即时保存：单独勾选一行（选好库存货物 + 数量）就马上写入并扣库存，不用再点底部“完成并保存”。
+  // 连续勾选会排队逐个保存；“全部勾选”仍然是先暂存、再用底部按钮一次过保存。
+  let plTickQueue = Promise.resolve(), plTickPending = 0;
+  document.getElementById('packingDetailItems').addEventListener('change', (ev) => {
+    const chk = ev.target;
+    if (!chk || !chk.classList || !chk.classList.contains('pl-check-input') || !chk.checked) return;
+    const c = plRowCollectors.find(x => x.chk === chk);
+    const pl = packingLists.find(x => x.id === currentPackingListId);
+    if (!c || !pl) return;
+    const untick = () => { chk.checked = false; chk.disabled = false; c.row.classList.remove('saving'); chk.dispatchEvent(new Event('change')); };
+    const e = c.get();
+    if (e.invalid) { untick(); alert(t('plPickStockFirst')); return; }
+    const perStock = {};
+    e.lines.forEach(l => { if (l.pick) { const o = perStock[l.pick.label] || (perStock[l.pick.label] = { pick: l.pick, qty: 0 }); o.qty += l.qty; } });
+    for (const label of Object.keys(perStock)) {
+      const o = perStock[label];
+      if (o.qty > o.pick.group.balance && !confirm(t('plOverBalanceConfirm', { qty: r4(o.qty), bal: o.pick.group.balance }))) { untick(); return; }
+    }
+    chk.disabled = true; c.row.classList.add('saving');
+    plTickPending++;
+    plTickQueue = plTickQueue.then(async () => {
+      const ok = await commitPackingBatch(pl, [e]);
+      if (ok) clearPlDraft(pl.id, [e.item.id]); else untick();
+    }).catch(err => { console.error(err); untick(); }).then(() => {
+      if (--plTickPending === 0) { const y = window.scrollY; renderCurrentView(); window.scrollTo(0, y); }
+    });
+  });
   document.getElementById('plSaveAllBtn').addEventListener('click', async () => {
     const pl = packingLists.find(x => x.id === currentPackingListId);
     if (!pl) return;
@@ -8499,6 +8594,7 @@
     itemsEl.innerHTML = '';
     const se = document.getElementById('plSearch');
     se.placeholder = t('plSearchPh');
+    document.getElementById('plBoxBtn').textContent = plBoxBtnLabel(pl);
     if (se.value !== plSearchQ) se.value = plSearchQ;
     if (!pl.items.length) document.getElementById('plAddPanel').classList.remove('collapsed');
     plPickCache = null;
@@ -8556,12 +8652,12 @@
         const expTxt = [...new Set((item.allocations || []).flatMap(a => (a.batches || []).map(b => b.expiryDate).filter(Boolean)))].join(', ');
         row.innerHTML = `
           <div class="plt-no">${rowNo}</div>
-          <div class="plt-desc"><div class="pl-item-name" title="${escapeHtml(item.item)}">${escapeHtml(item.item)}</div><div class="pl-item-meta">${escapeHtml(item.itemCode || '')}${item.carryOf ? (item.itemCode ? ' · ' : '') + escapeHtml(t('plCarryTag')) : ''}${item.qtyOrig ? ' · ↪ ' + escapeHtml(t('plPartialNote', { orig: item.qtyOrig, rest: Math.round((item.qtyOrig - item.qtyTaken) * 10000) / 10000 })) : ''}${rowDo ? ' · 🔒 ' + escapeHtml(t('plDeliveredTag', { no: rowDo.no })) : ''}</div></div>
+          <div class="plt-desc"><div class="pl-item-name" title="${escapeHtml(item.item)}">${escapeHtml(item.item)}</div><div class="pl-item-meta">${escapeHtml(item.itemCode || '')}${item.carryOf ? (item.itemCode ? ' · ' : '') + escapeHtml(t('plCarryTag')) : ''}${item.qtyOrig ? ' · ↪ ' + escapeHtml(t('plPartialNote', { orig: item.qtyOrig, rest: Math.round((item.qtyOrig - item.qtyTaken) * 10000) / 10000 })) : ''}${rowDo ? ' · 🔒 ' + escapeHtml(t('plDeliveredTag', { no: rowDo.no })) : ''}${plItemBoxHtml(pl, item)}</div></div>
           <div class="plt-uom">${escapeHtml(item.uom || '—')}</div>
           <div class="plt-qty">${item.qtyRequested}</div>
           <div class="plt-given plt-given-done">${allocTxt}<span class="pl-done-check">${escapeHtml(t('plDoneLabel', { qty: item.qtyTaken }))}</span></div>
           <div class="plt-exp">${escapeHtml(expTxt)}</div>
-          <div class="plt-chk">${isIncomplete ? `<span class="pl-status-badge incomplete" title="${escapeHtml(t('plIncompleteLabel'))}">⚠</span>` : `<span class="pl-status-badge completed" title="${escapeHtml(t('plCompleteLabel'))}">✓</span>`}${(!rowDo && canPackDept(deptOf(item))) ? `<button class="pl-undo-btn">${t('undoBtn')}</button>` : ''}</div>
+          <div class="plt-chk">${plItemLoaded(pl, item) ? '<span class="pl-status-badge completed" title="' + escapeHtml(t('boxLoaded')) + '">🚢</span>' : ''}${isIncomplete ? `<span class="pl-status-badge incomplete" title="${escapeHtml(t('plIncompleteLabel'))}">⚠</span>` : `<span class="pl-status-badge completed" title="${escapeHtml(t('plCompleteLabel'))}">✓</span>`}${(!rowDo && canPackDept(deptOf(item))) ? `<button class="pl-undo-btn">${t('undoBtn')}</button>` : ''}</div>
         `;
         const undoBtn = row.querySelector('.pl-undo-btn');
         if (undoBtn) undoBtn.addEventListener('click', async () => {
@@ -8574,6 +8670,7 @@
           if (curDo) { alert(t('plUndoDelivered', { no: curDo.no })); return; }
           const kid = ((packingLists.find(p => p.id === pl.id) || pl).items || []).find(i => i.carryOf === item.id && i.done);
           if (kid) { alert(t('plUndoChildFirst')); return; }
+          if (boxQty(packingLists.find(p => p.id === pl.id) || pl, item.id) > 0) { alert(t('boxUndoBlocked')); return; }
           if (!confirm(t('undoConfirm'))) return;
           undoBtn.disabled = true;
           const ok = await mutatePackingListsAndSync((latestPackingLists, latestRecords) => {
@@ -8752,6 +8849,353 @@
       </body></html>
     `;
   }
+
+  // ===== 极简 QR 码生成（字节模式 / 纠错等级 M / 版本 1–6，最多 106 字节），不依赖外部库，离线可用 =====
+  const QR = (function () {
+    const EXP = new Array(512), LOG = new Array(256);
+    (function () { let x = 1; for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; } for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; })();
+    const mul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+    function rsGen(n) { let g = [1]; for (let i = 0; i < n; i++) { const ng = new Array(g.length + 1).fill(0); for (let j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= mul(g[j], EXP[i]); } g = ng; } return g; }
+    function rsEc(data, n) { const g = rsGen(n), res = new Array(n).fill(0); data.forEach(d => { const f = d ^ res[0]; res.shift(); res.push(0); if (f) for (let i = 0; i < n; i++) res[i] ^= mul(g[i + 1], f); }); return res; }
+    // 版本 → [每块数据字节, 每块纠错字节, 块数]（等级 M）
+    const VT = [null, [16, 10, 1], [28, 16, 1], [44, 26, 1], [32, 18, 2], [43, 24, 2], [27, 16, 4]];
+    const ALIGN = [null, null, 18, 22, 26, 30, 34];
+    function build(text) {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      let v = 1; while (v <= 6 && bytes.length > VT[v][0] * VT[v][2] - 2) v++;
+      if (v > 6) throw new Error('QR text too long');
+      const [dpb, epb, nb] = VT[v], total = dpb * nb;
+      let bits = [];
+      const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8));
+      put(0, Math.min(4, total * 8 - bits.length));
+      while (bits.length % 8) bits.push(0);
+      const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+      for (let p = 0; cw.length < total; p ^= 1) cw.push(p ? 0x11 : 0xec);
+      const blocks = [], ecs = [];
+      for (let b = 0; b < nb; b++) { const d = cw.slice(b * dpb, (b + 1) * dpb); blocks.push(d); ecs.push(rsEc(d, epb)); }
+      const fin = [];
+      for (let i = 0; i < dpb; i++) blocks.forEach(b => fin.push(b[i]));
+      for (let i = 0; i < epb; i++) ecs.forEach(e => fin.push(e[i]));
+      const size = 17 + 4 * v;
+      const M = Array.from({ length: size }, () => new Array(size).fill(null));   // null = 数据位
+      const set = (r, c, val) => { if (r >= 0 && r < size && c >= 0 && c < size) M[r][c] = val; };
+      const finder = (r0, c0) => { for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) { const on = (r >= 0 && r <= 6 && (c === 0 || c === 6)) || (c >= 0 && c <= 6 && (r === 0 || r === 6)) || (r >= 2 && r <= 4 && c >= 2 && c <= 4); set(r0 + r, c0 + c, on); } };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+      if (ALIGN[v]) { const a = ALIGN[v]; for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(a + r, a + c, Math.max(Math.abs(r), Math.abs(c)) !== 1); }
+      set(size - 8, 8, true);
+      const isFn = M.map(row => row.map(x => x !== null));
+      for (let i = 0; i < 9; i++) { isFn[8][i] = true; isFn[i][8] = true; }
+      for (let i = 0; i < 8; i++) { isFn[8][size - 1 - i] = true; isFn[size - 1 - i][8] = true; }
+      // 数据位流
+      const stream = []; fin.forEach(b => { for (let i = 7; i >= 0; i--) stream.push((b >> i) & 1); });
+      const place = (mask) => {
+        const G = M.map((row, r) => row.map((x, c) => x));
+        let k = 0, up = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < size; i++) {
+            const r = up ? size - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (isFn[r][c]) continue;
+              let bit = k < stream.length ? stream[k] : 0; k++;
+              const m = [(r + c) % 2 === 0, r % 2 === 0, c % 3 === 0, (r + c) % 3 === 0, (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r * c) % 2 + (r * c) % 3 === 0, ((r * c) % 2 + (r * c) % 3) % 2 === 0, ((r + c) % 2 + (r * c) % 3) % 2 === 0][mask];
+              G[r][c] = !!(bit ^ (m ? 1 : 0));
+            }
+          }
+          up = !up;
+        }
+        // 格式信息（等级 M = 00）
+        let d = (0 << 3) | mask, rem = d << 10;
+        for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+        const f = ((d << 10) | rem) ^ 0x5412;
+        const fb = (i) => ((f >> i) & 1) === 1;
+        for (let i = 0; i <= 5; i++) G[i][8] = fb(i);
+        G[7][8] = fb(6); G[8][8] = fb(7); G[8][7] = fb(8);
+        for (let i = 9; i < 15; i++) G[8][14 - i] = fb(i);
+        for (let i = 0; i < 8; i++) G[8][size - 1 - i] = fb(i);
+        for (let i = 8; i < 15; i++) G[size - 15 + i][8] = fb(i);
+        G[size - 8][8] = true;
+        return G;
+      };
+      const penalty = (G) => {
+        let p = 0;
+        for (let r = 0; r < size; r++) for (const line of [G[r], G.map(x => x[r])]) {
+          let run = 1; for (let i = 1; i < size; i++) { if (line[i] === line[i - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+        }
+        for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) if (G[r][c] === G[r][c + 1] && G[r][c] === G[r + 1][c] && G[r][c] === G[r + 1][c + 1]) p += 3;
+        const pat = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], rev = pat.slice().reverse();
+        for (let r = 0; r < size; r++) for (const line of [G[r], G.map(x => x[r])]) for (let i = 0; i + 11 <= size; i++) {
+          const w = line.slice(i, i + 11).map(x => x ? 1 : 0);
+          if (w.every((x, j) => x === pat[j]) || w.every((x, j) => x === rev[j])) p += 40;
+        }
+        let dark = 0; G.forEach(row => row.forEach(x => { if (x) dark++; }));
+        p += Math.floor(Math.abs(dark * 100 / (size * size) - 50) / 5) * 10;
+        return p;
+      };
+      let best = null, bp = Infinity;
+      for (let m = 0; m < 8; m++) { const G = place(m); const p = penalty(G); if (p < bp) { bp = p; best = G; } }
+      return best;
+    }
+    // 输出 SVG 字符串（含 4 格白边）
+    function svg(text, px) {
+      const G = build(text), n = G.length, q = 4, S = n + q * 2;
+      let d = ''; G.forEach((row, r) => { let c = 0; while (c < n) { if (row[c]) { let e = c; while (e < n && row[e]) e++; d += `M${c + q} ${r + q}h${e - c}v1h${-(e - c)}z`; c = e; } else c++; } });
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${S}" height="${S}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    }
+    return { build, svg };
+  })();
+
+  // ===== 装箱 + 箱子标签（50×70mm，含二维码）+ 扫码上货 =====
+  // 数据：pl.boxes = [{ id, no, lines:[{itemId,item,itemCode,uom,qty}], note, at, by, loaded, loadedAt, loadedBy }]
+  const BOX_PREFIX = 'SRS-BOX:';
+  const boxModal = document.getElementById('boxModal');
+  const boxQty = (pl, itemId, onlyLoaded) => (pl.boxes || []).reduce((s, b) => (onlyLoaded && !b.loaded) ? s : s + b.lines.filter(l => l.itemId === itemId).reduce((a, l) => a + l.qty, 0), 0);
+  function plBoxStats(pl) {
+    const done = (pl.items || []).filter(i => i.done && i.qtyTaken > 0);
+    const packed = done.filter(i => boxQty(pl, i.id) >= i.qtyTaken - 1e-9).length;
+    const boxes = pl.boxes || [];
+    return { total: done.length, packed, nBoxes: boxes.length, loaded: boxes.filter(b => b.loaded).length };
+  }
+  function plBoxBtnLabel(pl) {
+    const s = plBoxStats(pl);
+    return t('boxBtn') + (s.nBoxes ? ` (${s.packed}/${s.total} · 🚢 ${s.loaded}/${s.nBoxes})` : '');
+  }
+  // 行内状态：已装箱数量 / 已上货
+  function plItemBoxHtml(pl, item) {
+    const total = item.qtyTaken || 0, packed = boxQty(pl, item.id), loaded = boxQty(pl, item.id, true);
+    if (!packed) return '';
+    return ` · 📦 ${r4(packed)}/${r4(total)}${loaded > 0 ? ' · 🚢 ' + r4(loaded) + '/' + r4(total) : ''}`;
+  }
+  const plItemLoaded = (pl, item) => !!item.done && item.qtyTaken > 0 && boxQty(pl, item.id, true) >= item.qtyTaken - 1e-9;
+
+  function plLabelsHtml(pl, boxes) {
+    const e = escapeHtml, MAX = 9;
+    const pages = boxes.map(bx => {
+      const shown = bx.lines.slice(0, MAX);
+      return `<div class="lbl"><div class="top"><b>${e(pl.title)}</b><span>${e(pl.platform || pl.customer || '')}</span></div>
+        <div class="main"><div class="bn">BOX<br><b>${bx.no}</b></div><div class="qr">${QR.svg(BOX_PREFIX + bx.id, 120)}</div></div>
+        <div class="ct">${shown.map(l => `<div><b>${r4(l.qty)}</b> ${e(l.uom || '')} ${e(l.item)}</div>`).join('')}${bx.lines.length > MAX ? `<div>${e(t('boxMore', { n: bx.lines.length - MAX }))}</div>` : ''}</div>
+        <div class="ft">${e(pl.customer || '')} · ${e(pl.date || '')}${bx.note ? ' · ' + e(bx.note) : ''}</div></div>`;
+    }).join('');
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${e(pl.title)} labels</title><style>
+      @page{size:50mm 70mm;margin:0} html,body{margin:0;padding:0}
+      .lbl{width:50mm;height:70mm;box-sizing:border-box;padding:2.5mm;page-break-after:always;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000;display:flex;flex-direction:column}
+      .lbl:last-child{page-break-after:auto}
+      .top{font-size:7pt;display:flex;justify-content:space-between;gap:2mm;white-space:nowrap;overflow:hidden}
+      .main{display:flex;align-items:center;justify-content:space-between;margin:1mm 0}
+      .bn{font-size:8pt;line-height:1;text-align:center;flex:1} .bn b{font-size:24pt}
+      .qr svg{width:27mm;height:27mm;display:block}
+      .ct{font-size:6.5pt;line-height:1.25;flex:1;overflow:hidden;border-top:.3mm solid #000;padding-top:1mm}
+      .ct div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .ft{font-size:6pt;color:#222;border-top:.3mm solid #000;padding-top:.8mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    </style></head><body>${pages}</body></html>`;
+  }
+  function plPrintLabels(pl, boxes) {
+    if (!boxes.length) return;
+    plPrintHtmlDoc(plLabelsHtml(pl, boxes));
+  }
+
+  let boxFilter = '';
+  const boxPl = () => packingLists.find(p => p.id === currentPackingListId);
+  function renderBoxModal() {
+    const pl = boxPl(); if (!pl) return;
+    const e = escapeHtml, s = plBoxStats(pl);
+    document.getElementById('boxSub').textContent = `${pl.title} · ${t('boxStats', { packed: s.packed, total: s.total, lb: s.loaded, nb: s.nBoxes })}`;
+    // 可装箱的物品：已备货（done）且还有剩余
+    const q = boxFilter.trim().toLowerCase();
+    const rows = (pl.items || []).filter(i => i.done && i.qtyTaken > 0).map(i => ({ i, rem: r4(i.qtyTaken - boxQty(pl, i.id)) })).filter(x => x.rem > 1e-9)
+      .filter(x => !q || (x.i.item + ' ' + (x.i.itemCode || '')).toLowerCase().includes(q));
+    const wrap = document.getElementById('boxItemRows');
+    wrap.innerHTML = rows.length ? rows.map(x => `<div class="box-item" data-id="${e(x.i.id)}" data-rem="${x.rem}">
+        <div class="bi-name"><b>${e(x.i.item)}</b><div class="pl-item-meta">${e(x.i.itemCode || '')} ${t('boxRemain')}: <b>${x.rem}</b> ${e(x.i.uom || '')}</div></div>
+        <input type="number" class="bi-qty" min="0" step="any" inputmode="decimal" placeholder="0"></div>`).join('')
+      : `<div class="empty">${e(s.total ? t('boxAllPacked') : t('boxNothingToPack'))}</div>`;
+    const list = document.getElementById('boxList');
+    const boxes = (pl.boxes || []).slice().sort((a, b) => a.no - b.no);
+    list.innerHTML = boxes.length ? boxes.map(b => `<div class="box-card${b.loaded ? ' loaded' : ''}" data-id="${e(b.id)}">
+        <div class="bc-head"><b>BOX ${b.no}</b><span class="pl-status-badge ${b.loaded ? 'completed' : 'incomplete'}">${b.loaded ? '🚢 ' + e(t('boxLoaded')) : e(t('boxNotLoaded'))}</span>
+          <span class="pl-item-meta">${b.loaded ? e(b.loadedBy || '') + ' · ' + e(new Date(b.loadedAt).toLocaleString()) : ''}</span></div>
+        <div class="bc-lines">${b.lines.map(l => `<div><b>${r4(l.qty)}</b> ${e(l.uom || '')} · ${e(l.item)}</div>`).join('')}</div>
+        <div class="bc-btns"><button class="admin-btn bc-print">🖨 ${e(t('boxPrint'))}</button>
+          <button class="admin-btn bc-toggle">${b.loaded ? '↶ ' + e(t('boxUnmark')) : '🚢 ' + e(t('boxMarkLoaded'))}</button>
+          ${b.loaded ? '' : `<button class="admin-btn bc-del" style="color:var(--out)">🗑 ${e(t('boxDelete'))}</button>`}</div></div>`).join('')
+      : `<div class="empty">${e(t('boxNone'))}</div>`;
+    document.getElementById('boxPrintAll').style.display = boxes.length ? '' : 'none';
+  }
+  function openBoxModal() {
+    const pl = boxPl(); if (!pl) return;
+    boxFilter = ''; document.getElementById('boxItemSearch').value = '';
+    document.getElementById('boxErr').textContent = ''; document.getElementById('boxNote').value = '';
+    renderBoxModal(); boxModal.classList.add('open');
+  }
+  function closeBoxModal() { boxModal.classList.remove('open'); renderCurrentView(); }
+  document.getElementById('plBoxBtn').addEventListener('click', openBoxModal);
+  document.getElementById('boxClose').addEventListener('click', closeBoxModal);
+  document.getElementById('boxItemSearch').addEventListener('input', (ev) => {
+    // 保留已填的数量：重画前先记下来
+    const keep = {}; document.querySelectorAll('#boxItemRows .box-item').forEach(r => { const v = r.querySelector('.bi-qty').value; if (v) keep[r.dataset.id] = v; });
+    boxFilter = ev.target.value; renderBoxModal();
+    document.querySelectorAll('#boxItemRows .box-item').forEach(r => { if (keep[r.dataset.id]) r.querySelector('.bi-qty').value = keep[r.dataset.id]; });
+  });
+  document.getElementById('boxFillAll').addEventListener('click', () => {
+    document.querySelectorAll('#boxItemRows .box-item').forEach(r => { r.querySelector('.bi-qty').value = r.dataset.rem; });
+  });
+  document.getElementById('boxCreate').addEventListener('click', async () => {
+    const pl = boxPl(); if (!pl) return;
+    const err = document.getElementById('boxErr'); err.textContent = '';
+    const picks = [];
+    for (const r of document.querySelectorAll('#boxItemRows .box-item')) {
+      const v = parseFloat(r.querySelector('.bi-qty').value);
+      if (!(v > 0)) continue;
+      const it = pl.items.find(i => i.id === r.dataset.id);
+      if (v > parseFloat(r.dataset.rem) + 1e-9) { err.textContent = t('boxOver', { item: it ? it.item : '' }); return; }
+      picks.push({ itemId: r.dataset.id, qty: r4(v) });
+    }
+    if (!picks.length) { err.textContent = t('boxEmptyErr'); return; }
+    const note = document.getElementById('boxNote').value.trim();
+    const newBox = { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), no: 0, lines: [], note, at: new Date().toISOString(), by: actorName(), loaded: false };
+    const aud = { a: 'boxCreate', d: { pl: pl.title, no: 0, n: picks.length } };
+    const btn = document.getElementById('boxCreate'); btn.disabled = true;
+    const ok = await mutatePackingListsAndSync((pls, recs) => {
+      const tp = pls.find(p => p.id === pl.id);
+      if (!tp) throw new Error('PL not found');
+      const boxes = tp.boxes || [];
+      picks.forEach(pk => {
+        const it = tp.items.find(i => i.id === pk.itemId);
+        const rem = it ? r4((it.qtyTaken || 0) - boxQty(tp, it.id)) : 0;
+        if (!it || !it.done || pk.qty > rem + 1e-9) throw new Error(t('boxOver', { item: it ? it.item : pk.itemId }));
+        newBox.lines.push({ itemId: it.id, item: it.item, itemCode: it.itemCode || '', uom: it.uom || '', qty: pk.qty });
+      });
+      newBox.no = boxes.reduce((m, b) => Math.max(m, b.no), 0) + 1;
+      aud.d.no = newBox.no;
+      tp.boxes = boxes.concat([newBox]);
+      return { records: recs, packingLists: pls };
+    }, aud);
+    btn.disabled = false;
+    if (!ok) return;
+    document.getElementById('boxNote').value = '';
+    renderBoxModal();
+    if (document.getElementById('boxPrintAfter').checked) { const p2 = boxPl(); const b2 = p2 && (p2.boxes || []).find(b => b.id === newBox.id); if (b2) plPrintLabels(p2, [b2]); }
+  });
+  document.getElementById('boxPrintAll').addEventListener('click', () => { const pl = boxPl(); if (pl) plPrintLabels(pl, (pl.boxes || []).slice().sort((a, b) => a.no - b.no)); });
+  document.getElementById('boxList').addEventListener('click', async (ev) => {
+    const card = ev.target.closest('.box-card'); if (!card) return;
+    const pl = boxPl(); if (!pl) return;
+    const bx = (pl.boxes || []).find(b => b.id === card.dataset.id); if (!bx) return;
+    if (ev.target.closest('.bc-print')) { plPrintLabels(pl, [bx]); return; }
+    if (ev.target.closest('.bc-toggle')) {
+      const to = !bx.loaded;
+      await mutatePackingListsAndSync((pls, recs) => {
+        const tp = pls.find(p => p.id === pl.id), tb = tp && (tp.boxes || []).find(b => b.id === bx.id);
+        if (tb) { tb.loaded = to; tb.loadedAt = to ? new Date().toISOString() : null; tb.loadedBy = to ? actorName() : ''; }
+        return { records: recs, packingLists: pls };
+      }, { a: to ? 'boxLoad' : 'boxUnload', d: { pl: pl.title, no: bx.no } });
+      renderBoxModal(); return;
+    }
+    if (ev.target.closest('.bc-del')) {
+      if (bx.loaded) { alert(t('boxDeleteLoaded')); return; }
+      if (!confirm(t('boxDeleteConfirm', { no: bx.no }))) return;
+      await mutatePackingListsAndSync((pls, recs) => {
+        const tp = pls.find(p => p.id === pl.id);
+        if (tp) tp.boxes = (tp.boxes || []).filter(b => b.id !== bx.id);
+        return { records: recs, packingLists: pls };
+      }, { a: 'boxDelete', d: { pl: pl.title, no: bx.no } });
+      renderBoxModal();
+    }
+  });
+
+  // 扫码上货：扫箱子标签上的二维码 → 整箱标记已上货（连续扫，多个箱子一个接一个）
+  let boxScanQueue = Promise.resolve();
+  function plLoadByCode(code, log) {
+    boxScanQueue = boxScanQueue.then(async () => {
+      const c = String(code || '').trim();
+      if (!c.startsWith(BOX_PREFIX)) { log(t('boxNotBox', { code: c }), true); return; }
+      const id = c.slice(BOX_PREFIX.length);
+      try {
+        const latest = await fetchSharedData();
+        const pl = latest.packingLists.find(p => (p.boxes || []).some(b => b.id === id));
+        if (!pl) { log(t('boxScanMiss', { code: c }), true); return; }
+        const bx = pl.boxes.find(b => b.id === id);
+        if (bx.loaded) { log(t('boxScanAlready', { pl: pl.title, no: bx.no, by: bx.loadedBy || '', time: new Date(bx.loadedAt).toLocaleString() }), true); return; }
+        const ok = await mutatePackingListsAndSync((pls, recs) => {
+          const tp = pls.find(p => p.id === pl.id), tb = tp && (tp.boxes || []).find(b => b.id === id);
+          if (tb && !tb.loaded) { tb.loaded = true; tb.loadedAt = new Date().toISOString(); tb.loadedBy = actorName(); }
+          return { records: recs, packingLists: pls };
+        }, { a: 'boxLoad', d: { pl: pl.title, no: bx.no } });
+        if (ok) { log(t('boxScanOk', { pl: pl.title, no: bx.no, n: bx.lines.length })); if (boxModal.classList.contains('open')) renderBoxModal(); }
+      } catch (err) { log(String(err.message || err), true); }
+    });
+  }
+  function plScanLoad() {
+    if (!(can('packing') || can('delivery'))) return;
+    openScanner({ continuous: true, hint: t('boxScanHint'), onCode: plLoadByCode });
+  }
+  document.getElementById('plScanLoadBtn').addEventListener('click', plScanLoad);
+  document.getElementById('boxScanBtn').addEventListener('click', plScanLoad);
+  document.getElementById('boxManual').addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    const v = ev.target.value.trim(); ev.target.value = '';
+    if (!v) return;
+    const err = document.getElementById('boxErr'); err.textContent = '';
+    plLoadByCode(v.startsWith(BOX_PREFIX) ? v : BOX_PREFIX + v, (msg, bad) => { err.style.color = bad ? '' : 'var(--in)'; err.textContent = msg; });
+  });
+
+  // 打印拣货单：员工在 Packing List 里选好库存货物 + 数量后，打印给仓库员工按单拿货（不生成 DO、不扣库存）
+  function plPrintHtmlDoc(html) {
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
+    iframe.contentDocument.open(); iframe.contentDocument.write(html); iframe.contentDocument.close();
+    setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); setTimeout(() => document.body.removeChild(iframe), 1500); }, 300);
+  }
+  function plPickPrint() {
+    const pl = packingLists.find(x => x.id === currentPackingListId);
+    if (!pl) return;
+    const e = escapeHtml;
+    const body = [];
+    let skipped = 0, nPrinted = 0, lastDept = null;
+    // 只打印当前显示的行（搜索 / 筛选后），按 Packing List 的顺序
+    plRowCollectors.forEach(c => {
+      if (c.row.style.display === 'none' || c.item.done) return;
+      const lines = c.get().lines.filter(l => l.pick && l.qty > 0);
+      if (!lines.length) { skipped++; return; }
+      nPrinted++;
+      const dp = deptOf(c.item);
+      if (dp !== lastDept && PL_DEPTS.some(x => deptOf(c.item) === x)) { lastDept = dp; body.push(`<tr class="dept"><td colspan="8">${e(deptName(dp))}</td></tr>`); }
+      lines.forEach((l, k) => {
+        const pieces = l.pick.group.batches.length ? allocateFromBatches(l.pick.group.batches, l.qty) : [];
+        const locHtml = pieces.length ? pieces.map(x => `<div>${x.loc ? '📍 <b>' + e(x.loc) + '</b> · ' : ''}${e(x.batch || '—')}${x.expiryDate ? ' (' + e(x.expiryDate) + ')' : ''} × <b>${x.qty}</b></div>`).join('') : '<div style="color:#999">—</div>';
+        const rs = lines.length;
+        body.push(`<tr>${k === 0 ? `<td rowspan="${rs}" class="num">${c.item ? pl.items.indexOf(c.item) + 1 : ''}</td><td rowspan="${rs}"><b>${e(c.item.item)}</b>${c.item.itemCode ? '<br><span class="sm">' + e(c.item.itemCode) + '</span>' : ''}</td><td rowspan="${rs}">${e(c.item.uom || '')}</td><td rowspan="${rs}" class="num"><b>${c.item.qtyRequested}</b></td>` : ''}
+          <td>${e(l.pick.label)}</td><td class="num"><b>${l.qty}</b> ${e(l.pick.group.uom || '')}</td><td>${locHtml}</td><td class="box"></td></tr>`);
+      });
+    });
+    if (!nPrinted) { alert(t('plPickPrintNone')); return; }
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${e(pl.title)} - Picking</title><style>
+      body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;font-size:11px}
+      h1{font-size:18px;margin:0;text-align:center} h2{font-size:14px;margin:4px 0 10px;text-align:center}
+      .info{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px}
+      table{width:100%;border-collapse:collapse} th,td{border:1px solid #777;padding:3px 4px;vertical-align:top;text-align:left}
+      th{background:#eee;font-size:11px} td.num{text-align:right;white-space:nowrap} td.box{width:46px} .sm{font-size:10px;color:#555}
+      tr.dept td{background:#ddd;font-weight:bold} tr{break-inside:avoid}
+      .sign{display:flex;justify-content:space-around;margin-top:36px;break-inside:avoid} .sign div{width:34%;border-top:1px solid #333;text-align:center;padding-top:5px}
+      .note{margin-top:8px;font-size:11px;color:#555}
+      @page{size:A4 portrait;margin:8mm}
+    </style></head><body>
+      <h1>FU SHENG ENTERPRISE</h1><h2>${e(t('plPickPrintTitle'))}</h2>
+      <div class="info"><div><b>${e(pl.title)}</b>${pl.platform ? ' · ' + e(pl.platform) : ''}${pl.customer ? ' · ' + e(pl.customer) : ''}</div><div>${e(pl.date || '')}</div></div>
+      <table><thead><tr><th>#</th><th>${e(t('plColDesc'))}</th><th>${e(t('plColUom'))}</th><th>${e(t('plColQty'))}</th><th>${e(t('plPickCol'))}</th><th>${e(t('plColQty'))}</th><th>${e(t('plPickLoc'))}</th><th>${e(t('plPickActual'))}</th></tr></thead><tbody>${body.join('')}</tbody></table>
+      ${skipped ? `<div class="note">${e(t('plPickSkipped', { n: skipped }))}</div>` : ''}
+      <div class="note">${e(t('plPickBy', { who: actorName(), time: new Date().toLocaleString() }))}</div>
+      <div class="sign"><div>${e(t('plPickPickedBy'))}</div><div>${e(t('plPickCheckedBy'))}</div></div>
+    </body></html>`;
+    plPrintHtmlDoc(html);
+  }
+  document.getElementById('plPickPrintBtn').addEventListener('click', plPickPrint);
 
   function exportPackingListToPdf(pl) {
     const html = buildDoHtml(pl);
@@ -8965,7 +9409,7 @@
   // DO 编号：已经被某个 Packing List 保留的号码（DO 被删除后留下的 pl.doNo）不会被别的单据占用
   function nextDoNo(dos, pls, year) {
     const res = [];
-    (pls || []).forEach(p => { if (p.doNo) res.push({ no: p.doNo }); (p.items || []).forEach(i => { if (i.doNoRes) res.push({ no: i.doNoRes }); }); });
+    (pls || []).forEach(p => { if (p.doNo) res.push({ no: p.doNo }); (p.resNos || []).forEach(n => res.push({ no: n })); (p.items || []).forEach(i => { if (i.doNoRes) res.push({ no: i.doNoRes }); }); });
     return nextNo('DO', dos.concat(res), year);
   }
   // 一个 Packing List 可以有多张 DO（分批发货）。plDos = 属于它的 DO；旧版（没有 itemIds）的 DO 视为包含当时全部已备好的行
@@ -9376,7 +9820,8 @@
           const pls = d.plId ? latest.packingLists.map(p => {
             if (p.id !== d.plId) return p;
             if (!d.itemIds) return p.doNo ? p : Object.assign({}, p, { doNo: d.no });
-            return Object.assign({}, p, { items: p.items.map(i => i.doId === d.id ? Object.assign({}, i, { doId: '', doNo: '', doNoRes: d.no }) : i) });
+            // 号码同时记在 Packing List 上（resNos）：之后即使这些行被改动 / 删掉重加，号码也不会丢
+            return Object.assign({}, p, { resNos: [...new Set((p.resNos || []).concat([d.no]))], items: p.items.map(i => i.doId === d.id ? Object.assign({}, i, { doId: '', doNo: '', doNoRes: d.no }) : i) });
           }) : latest.packingLists;
           await pushSharedData(merged, latest.adminKeyHash, pls, undefined,
             { deliveries: latest.deliveries.filter(x => x.id !== d.id), audit: [mkAudit('doDelete', { no: d.no })] });
@@ -9606,10 +10051,15 @@
     }
     const date = new Date().toISOString().slice(0, 10);
     // 号码：这些行共同保留的号码（删除旧 DO 时留下的）可用就沿用，否则取下一个
-    const resSet = new Set(ready.map(i => i.doNoRes || ''));
-    let cand = (resSet.size === 1 && [...resSet][0]) ? [...resSet][0] : '';
-    if (!cand && pl.doNo && !ready.some(i => i.doNoRes)) cand = pl.doNo;   // 旧版保留的号码
-    const no = (cand && !latest.deliveries.some(x => x.no === cand)) ? cand : nextDoNo(latest.deliveries, latest.packingLists, date.slice(0, 4));
+    // 删掉旧 DO 后改了 Packing List（加 / 删 / 改物品）也照样沿用：优先取这些行上保留最多的号码，
+    // 其次取这个 Packing List 上保留的最小号码；已被别的 DO 占用的号码跳过
+    const usedNo = (n) => latest.deliveries.some(x => x.no === n);
+    const cnt = {};
+    ready.forEach(i => { if (i.doNoRes && !usedNo(i.doNoRes)) cnt[i.doNoRes] = (cnt[i.doNoRes] || 0) + 1; });
+    let cand = Object.keys(cnt).sort((a, b) => (cnt[b] - cnt[a]) || (a < b ? -1 : 1))[0] || '';
+    if (!cand) cand = (pl.resNos || []).filter(n => !usedNo(n)).sort()[0] || '';
+    if (!cand && pl.doNo && !usedNo(pl.doNo)) cand = pl.doNo;   // 旧版保留的号码
+    const no = cand || nextDoNo(latest.deliveries, latest.packingLists, date.slice(0, 4));
     if (!asked && latest.deliveries.some(x => x.plId === plId)) {
       if (!confirm(t('doFromPlMore', { n: ready.length, no }))) return null;
     }
@@ -9637,8 +10087,9 @@
       plId: pl.id, plTitle: pl.title, itemIds: ready.map(i => i.id), depts: [...new Set(ready.map(i => deptOf(i)))].filter(Boolean), by: actorName(), at: new Date().toISOString() };
     const readyIds = new Set(ready.map(i => i.id));
     const pls = latest.packingLists.map(p => p.id !== plId ? p : Object.assign({}, p, {
-      doNo: '',
-      items: p.items.map(i => readyIds.has(i.id) ? Object.assign({}, i, { doId: d.id, doNo: no, doNoRes: '' }) : i)
+      doNo: p.doNo === no ? '' : p.doNo,
+      resNos: (p.resNos || []).filter(n => n !== no && !usedNo(n)),
+      items: p.items.map(i => readyIds.has(i.id) ? Object.assign({}, i, { doId: d.id, doNo: no, doNoRes: '' }) : (i.doNoRes === no ? Object.assign({}, i, { doNoRes: '' }) : i))
     }));
     await pushSharedData(latest.records, latest.adminKeyHash, pls, undefined,
       { deliveries: latest.deliveries.concat([d]), audit: [mkAudit('doCreate', { no, n: lines.length, customer: custName || '—' })] });
@@ -12380,7 +12831,7 @@
   // ================= 操作日志（管理员）=================
   const AUDIT_KEYS = {
     add: 'actAdd', import: 'actImport', edit: 'actEdit', delete: 'actDelete',
-    plCreate: 'actPlCreate', plDelete: 'actPlDelete', plTake: 'actPlTake', plUndo: 'actPlUndo', plAddItems: 'actPlAddItems', plSetDept: 'actPlSetDept', plDropRest: 'actPlDropRest',
+    plCreate: 'actPlCreate', plDelete: 'actPlDelete', plTake: 'actPlTake', plUndo: 'actPlUndo', plAddItems: 'actPlAddItems', plSetDept: 'actPlSetDept', plDropRest: 'actPlDropRest', boxCreate: 'actBoxCreate', boxDelete: 'actBoxDelete', boxLoad: 'actBoxLoad', boxUnload: 'actBoxUnload',
     clearAll: 'actClearAll', archive: 'actArchive', adjust: 'actAdjust', master: 'actMaster',
     syncToken: 'actSyncToken', userAdd: 'actUserAdd', userPerm: 'actUserPerm', userRemove: 'actUserRemove', enable: 'actEnable',
     locAdd: 'actLocAdd', locDel: 'actLocDel', transfer: 'actTransfer', grn: 'actGrn', grnDelete: 'actGrnDelete',
